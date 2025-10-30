@@ -36,7 +36,7 @@
 </template>
 
 <script>
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, watch, onMounted } from 'vue'
 
 export default {
   name: 'ChatInput',
@@ -51,6 +51,15 @@ export default {
     const message = ref('')
     const messageInput = ref(null)
 
+    // Función para enfocar el input
+    const focusInput = async () => {
+      await nextTick()
+      // Pequeño retraso para asegurar que el DOM esté completamente actualizado
+      setTimeout(() => {
+        messageInput.value?.focus()
+      }, 50)
+    }
+
     const sendMessage = async () => {
       if (!message.value.trim() || props.disabled) return
 
@@ -60,9 +69,22 @@ export default {
       emit('send-message', messageText)
       
       // Enfocar el input después de enviar
-      await nextTick()
-      messageInput.value?.focus()
+      await focusInput()
     }
+
+    // Observar cambios en la prop disabled
+    watch(() => props.disabled, (newValue, oldValue) => {
+      // Cuando se habilita el input (pasa de disabled a enabled)
+      // automáticamente enfoca el campo para mejorar la UX
+      if (oldValue === true && newValue === false) {
+        focusInput()
+      }
+    })
+
+    // Enfocar el input al montar el componente
+    onMounted(() => {
+      focusInput()
+    })
 
     return {
       message,
@@ -97,17 +119,20 @@ export default {
   border-radius: 25px;
   font-size: 1rem;
   outline: none;
-  transition: border-color 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .message-input:focus {
   border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
 }
 
 .message-input:disabled {
   background-color: #f8f9fa;
   color: #6c757d;
   cursor: not-allowed;
+  border-color: #dee2e6;
+  box-shadow: none;
 }
 
 .send-button {
